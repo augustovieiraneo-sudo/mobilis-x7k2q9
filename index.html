@@ -864,7 +864,7 @@ carregarContatos().then(()=>{
 #entrada button.sec{background:none;color:#4F4D4C;border:1px solid #D9D4CF}
 #entrada p{margin:0;font-size:13px;min-height:1.2em;color:#B34315}
 </style>
-<div id="entrada"><form id="formEntrada">
+<div id="entrada" style="display:none"><form id="formEntrada">
  <h1>Mobilis</h1>
  <input id="eEmail" type="email" placeholder="E-mail" autocomplete="username" required>
  <input id="eSenha" type="password" placeholder="Senha" autocomplete="current-password" required minlength="8">
@@ -887,7 +887,7 @@ window.fetch=async(u,o)=>{
 async function abrir(){
  aviso('Carregando os dados...');
  const {data:partes,error}=await sb.from('dados').select('parte,texto').eq('id','colmeia').order('parte');
- if(error||!partes||!partes.length){aviso('Não consegui carregar os dados.');return}
+ if(error||!partes||!partes.length){aviso('Não consegui carregar os dados.');document.getElementById('entrada').style.display='flex';return}
  let texto=partes.map(p=>p.texto).join('');
  // as fotos ficam num balde privado: troca o caminho de cada uma por um endereço temporário
  const nomes=[...new Set([...texto.matchAll(/fotos\/([0-9A-Z]{14})\.jpg/g)].map(m=>m[1]))];
@@ -912,6 +912,6 @@ document.getElementById('eCriar').addEventListener('click',async()=>{
  aviso(error?(/fechado|Database error/i.test(error.message)?'O cadastro já foi feito: use Entrar.':error.message):'Conta criada. Confirme pelo e-mail e depois use Entrar.');
 });
 const {data:{session}}=await sb.auth.getSession();
-if(session)abrir();
+if(session||true)abrir();
 </script>
 </body></html>
