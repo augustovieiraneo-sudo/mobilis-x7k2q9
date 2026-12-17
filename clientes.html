@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobilis</title>
+<link rel="icon" href="icone.png">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@300,400,500,600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+/* O que as duas telas têm em comum: abas, ficha da empresa, números e controles do mapa.
+   colmeia.py e mapa.py colam este arquivo (e o comum.js) dentro das páginas. */
+/* cores e tipografia seguem o manual de identidade visual Neomóbile (Clash Grotesk + paleta bege/cinza/laranja) */
+:root{
+ --bg:#EFECE9;        /* Cinza Gelo */
+ --ink:#4F4D4C;        /* Cinza Escuro */
+ --laranja:#EE7442;    /* Laranja */
+ --laranja-escuro:#B34315;   /* variante escura do laranja, pra texto pequeno legível */
+ --mut:#817F7F;        /* Cinza */
+ --borda:#BFB7B2;      /* Cinza Quente 2 */
+ --borda-clara:#E4DEDD;   /* Cinza Frio */
+ --superficie:#E6DCD8;   /* Cinza Quente */
+ --bege:#D9CEC5;        /* Bege */
+}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Clash Grotesk","Segoe UI",system-ui,sans-serif}
+button,textarea{font-family:inherit}
+[hidden]{display:none!important}
+a:focus-visible,button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--laranja);outline-offset:2px}
+.abas{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:600;display:flex;gap:2px;padding:4px;border-radius:24px;background:#fff;box-shadow:0 6px 18px rgba(46,46,46,.16);white-space:nowrap}
+.abas a{font-size:14px;color:var(--ink);text-decoration:none;padding:8px 16px;border-radius:20px}
+.abas a[aria-current]{background:var(--laranja);color:#fff;font-weight:500}
+.marca{font-weight:300;font-size:21px;letter-spacing:.04em}
+
+/* ficha da empresa */
+.empresa{border:1px solid var(--borda-clara);border-radius:14px;padding:10px 11px;background:#fff}
+.empresa.destaque{border-color:var(--laranja);box-shadow:inset 0 0 0 1px var(--laranja)}
+.foto-fachada{display:block;width:calc(100% + 22px);margin:-10px -11px 8px;border-radius:14px 14px 0 0;height:140px;object-fit:cover;background:var(--bg)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.tag{font-size:11px;border-radius:9px;padding:2px 8px;background:var(--superficie);color:var(--ink)}
+.tag.pronta{background:rgba(238,116,66,.16);color:var(--laranja-escuro)}
+.tag.obra{background:var(--laranja);color:#fff}
+.tag.feito{background:#E3F0E7;color:#1F7A45}
+.titulo{display:flex;gap:9px;align-items:flex-start}
+.nome{font-size:14px;font-weight:500;line-height:1.3}
+.linha{font-size:12.5px;color:var(--mut);margin:3px 0 0;line-height:1.45}
+.aviso{color:var(--laranja-escuro)}
+.fone{display:flex;align-items:center;gap:8px;margin-top:5px}
+.fone span{font-size:16px;user-select:all;margin-right:auto}
+.acoes,.situacao,.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.acao,.mini{font:500 13px "Clash Grotesk","Segoe UI",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--borda);background:#fff;color:var(--ink);border-radius:18px;min-height:36px;padding:0 13px;cursor:pointer;text-decoration:none}
+.acao.cheia{background:var(--laranja);border-color:var(--laranja);color:#fff}
+.acoes,.situacao{gap:5px}
+.acoes .acao{flex:1 1 auto;font-size:12.5px;padding:0 8px;white-space:nowrap}
+.situacao .mini{flex:1 1 auto;padding:0 6px;white-space:nowrap}
+.mini{min-height:30px;padding:0 9px;font-size:12px;font-weight:400}
+.situacao{padding-top:8px;border-top:1px solid var(--bg)}
+.situacao .mini[aria-pressed="true"]{background:#1F7A45;border-color:#1F7A45;color:#fff}
+.links a,.links button{font:400 12.5px "Clash Grotesk","Segoe UI",system-ui,sans-serif;border:0;background:none;padding:3px 0;margin-right:6px;color:var(--laranja-escuro);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+details{margin-top:8px;font-size:12.5px}
+summary{cursor:pointer;color:var(--mut);padding:3px 0}
+textarea.msg{display:block;box-sizing:border-box;width:100%;min-height:150px;margin:6px 0 0;border:1px solid var(--borda-clara);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:var(--ink);resize:vertical}
+dl{margin:6px 0 0;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.45}
+dt{color:var(--mut)}
+dd{margin:0 0 6px;overflow-wrap:anywhere}
+
+/* números */
+.pino{box-sizing:border-box;width:26px;height:26px;flex:none;padding:0;border-radius:50%;border:3px solid var(--laranja);background:#fff;color:var(--laranja-escuro);font:600 12px "Clash Grotesk","Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pino.obra{background:var(--laranja);color:#fff;border-color:#fff;box-shadow:0 0 0 2px var(--laranja)}
+.pino.aprox{border-style:dashed}
+.pino.feito{background:#1F7A45;border-color:#fff;color:#fff;box-shadow:0 0 0 2px #1F7A45}
+.pino.nada{border-color:var(--borda);color:var(--mut);box-shadow:none;cursor:default}
+.leaflet-marker-icon .pino{width:28px;height:28px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.leaflet-marker-icon .pino.obra{box-shadow:0 0 0 2px var(--laranja),0 2px 8px rgba(0,0,0,.35)}
+.leaflet-marker-icon .pino.feito{box-shadow:0 0 0 2px #1F7A45,0 2px 8px rgba(0,0,0,.35)}
+
+/* controles do mapa */
+.leaflet-container{font-family:"Clash Grotesk","Segoe UI",sans-serif}
+.leaflet-bar{border:0!important;box-shadow:none!important}
+.leaflet-bar a{width:36px!important;height:36px!important;line-height:34px!important;margin-bottom:6px;border-radius:50%!important;border:0!important;background:#fff!important;color:var(--ink)!important;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.leaflet-control-attribution{font-size:9px!important}
+.sem-mapa{box-sizing:border-box;padding:90px 24px;font-size:13px;color:var(--mut);text-align:center}
+
+
+</style>
+<style>
+body{display:flex}
+aside{width:clamp(320px,32%,420px);flex:none;display:flex;flex-direction:column;background:#fff;box-shadow:0 0 24px rgba(46,46,46,.12);z-index:500;transition:height .3s}
+header{flex:none;padding:14px 14px 8px}
+h1{font-weight:400;font-size:19px;margin:4px 0 2px}
+.progresso{margin:0;font-size:12.5px;color:var(--mut)}
+.filtros{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.filtros button{flex:none}
+.filtros button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.legenda{margin:8px 0 0;font-size:11px;color:var(--mut)}
+#lista{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--borda) transparent}
+.item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--bg);background:none;padding:11px 14px;cursor:pointer;font:inherit;color:inherit}
+.item:hover,.item[aria-expanded="true"]{background:var(--bg)}
+.item .nome{font-size:13px}
+.miniatura{width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none;background:var(--bg)}
+.sub{font-size:12px;color:var(--mut);margin-top:2px}
+#lista .empresa{margin:0 10px 10px}
+.vazio{margin:0;padding:18px 14px;font-size:13px;color:var(--mut)}
+#mapa{flex:1;min-width:0;height:100%;background:var(--bg)}
+.leaflet-top{top:50px}
+@media(min-width:701px){.abas{left:calc(50% + clamp(160px,16%,210px))}}
+@media(max-width:700px){
+ body{flex-direction:column-reverse}
+ aside{width:100%;height:52%}
+ body.lendo aside{height:70%}
+ #mapa{flex:1;height:auto;min-height:0}
+ header{padding-top:10px}
+ header .marca,.legenda{display:none}
+}
+</style></head><body>
+<nav class="abas" hidden><a href="./">Bairros</a><a href="clientes.html" aria-current="page">Clientes</a></nav>
+<aside>
+ <header>
+  <div class="marca">Mobilis</div>
+  <h1></h1>
+  <p class="progresso"></p>
+  <div class="filtros" role="group" aria-label="Mostrar"></div>
+  <p class="legenda">Número laranja cheio tem obra; verde já foi marcado; tracejado é ponto aproximado.</p>
+ </header>
+ <div id="lista"></div>
+</aside>
+<div id="mapa"></div>
+<script id="dados" type="application/json">{}</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script type="text/plain" id="s1">
+/* A ficha da empresa, o que já foi feito com ela e o mapa: usado pelas duas telas. */
+function el(tag,cls,texto){const e=document.createElement(tag);if(cls)e.className=cls;if(texto!=null)e.textContent=texto;return e}
+const br=v=>v.toLocaleString('pt-BR');
+const comPrograma=location.protocol!=='file:';          // aberta pelo programa (e não pelo arquivo)
+const temMapa=typeof L!=='undefined'&&comPrograma;
+const semMapa=comPrograma?'O mapa precisa de internet.':'O mapa aparece quando o app é aberto pelo programa, não pelo arquivo.';
+const toque=matchMedia('(pointer: coarse)').matches;
+const calmo=matchMedia('(prefers-reduced-motion: reduce)').matches,suave=calmo?'auto':'smooth';
+if(comPrograma)document.querySelector('.abas').hidden=false;
+
+/* ---------- o que já foi feito com cada empresa (data/contatos.csv) ---------- */
+const CONTATOS={};
+const SITUACOES=[['contatado','Já contatei'],['respondeu','Respondeu'],['sem_interesse','Sem interesse']];
+const situacao=e=>CONTATOS[e.cnpj]?.status||'';
+const aEnviar=e=>!!e.mensagem&&!situacao(e);
+const textoDe=e=>CONTATOS[e.cnpj]?.texto||e.mensagem;
+async function carregarContatos(){
+ if(!comPrograma)return;
+ try{const r=await fetch('/contatos');if(r.ok)Object.assign(CONTATOS,await r.json())}catch(_){}
+}
+// uma gravação por vez: marcar a situação logo depois de editar o texto não apaga um dos dois
+let fila=Promise.resolve();
+function gravarContato(cnpj,mudanca){
+ const vez=fila.then(async()=>{
+  const novo={status:'',texto:'',...CONTATOS[cnpj],...mudanca};
+  const r=await fetch('/contatos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cnpj,status:novo.status,texto:novo.texto})});
+  if(!r.ok)throw new Error(r.status);
+  const salvo=await r.json();
+  if(salvo)CONTATOS[cnpj]=salvo;else delete CONTATOS[cnpj];
+ });
+ fila=vez.catch(()=>{});
+ return vez;
+}
+const quando=e=>{const d=CONTATOS[e.cnpj]?.data;return d?d.slice(8,10)+'/'+d.slice(5,7):''};
+
+async function copiar(texto,botao,aviso){
+ const antes=botao.dataset.antes||(botao.dataset.antes=botao.textContent);let ok=false;
+ try{await navigator.clipboard.writeText(texto);ok=true}
+ catch(_){const a=el('textarea');a.value=texto;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
+ botao.textContent=ok?aviso:'Não copiou';
+ setTimeout(()=>{botao.textContent=antes},2500);
+}
+
+/* ---------- ficha da empresa ---------- */
+const classePino=e=>'pino'+(e.obra?' obra':'')+(e.precisao==='bairro'?' aprox':'')+(situacao(e)?' feito':'')+(e.lat==null?' nada':'');
+const link=(texto,url,cls)=>{const a=el('a',cls,texto);a.href=url;if(/^https?:/.test(url)){a.target='_blank';a.rel='noopener noreferrer'}return a};
+
+// op: numero, aoVerNoMapa(), aoMudar() (depois de marcar a situação)
+function fichaEmpresa(e,op={}){
+ const d=el('article','empresa'),tags=el('div','tags');
+ if(e.foto){const img=el('img','foto-fachada');img.src=e.foto;img.alt='Fachada de '+e.nome;img.loading='lazy';d.append(img)}
+ const etiquetas=()=>{
+  tags.textContent='';
+  const s=situacao(e);
+  if(s)tags.append(el('span','tag feito',SITUACOES.find(x=>x[0]===s)[1].toLowerCase()+' em '+quando(e)));
+  if(e.obra)tags.append(el('span','tag obra','com obra'));
+  tags.append(el('span','tag'+(e.mensagem?' pronta':''),e.mensagem?'mensagem pronta':'sem mensagem'));
+  if(e.setor)tags.append(el('span','tag',e.setor));
+ };
+ etiquetas();d.append(tags);
+
+ const titulo=el('div','titulo');
+ let numero=null;
+ if(op.numero){
+  numero=el('button',classePino(e),op.numero);numero.title=e.lat==null?'sem localização no mapa':'Ver no mapa';
+  numero.onclick=()=>op.aoVerNoMapa&&op.aoVerNoMapa();titulo.append(numero);
+ }
+ titulo.append(el('div','nome',e.nome));if(!op.semNome)d.append(titulo);
+ const sub=[e.bairro,e.nota&&'prioridade '+e.nota,e.capital&&'capital '+e.capital].filter(Boolean).join(' · ');
+ if(sub)d.append(el('div','linha',sub));
+ if(e.obra)d.append(el('div','linha','Obra: '+e.obra));
+
+ e.telefones.forEach(([fone,aviso,origem])=>{
+  const linha=el('div','fone');linha.append(el('span',null,fone));
+  const certo=aviso?fone.replace(/\)\s*/,') 9'):fone;   // com aviso é celular de cadastro antigo: falta o 9
+  if(toque)linha.append(link('Ligar','tel:+55'+certo.replace(/\D/g,''),'mini'));
+  const c=el('button','mini','Copiar número');c.title=certo;c.onclick=()=>copiar(certo,c,'Copiado');linha.append(c);d.append(linha);
+  if(origem)d.append(el('div','linha',origem));
+  if(aviso)d.append(el('div','linha aviso',aviso));
+ });
+ if(!e.telefones.length&&!e.whatsapp)d.append(el('div','linha','sem telefone válido no cadastro'));
+
+ /* falar com a empresa: o app só prepara o texto, quem envia é você */
+ let caixa=null;
+ const texto=()=>caixa?caixa.value:textoDe(e);
+ const acoes=el('div','acoes');
+ const zap=e.whatsapp&&link('WhatsApp',e.whatsapp[1],'acao cheia');
+ const email=e.emailSite&&link('E-mail','mailto:'+e.emailSite,'acao');
+ const montarLinks=()=>{
+  const t=texto();
+  if(zap){zap.href=e.whatsapp[1]+(t?'?text='+encodeURIComponent(t):'');zap.title=e.whatsapp[0]+' (publicado no site). Abre com o texto escrito; você aperta enviar.'}
+  if(email){email.href='mailto:'+e.emailSite+(t?'?subject='+encodeURIComponent('Visita técnica gratuita')+'&body='+encodeURIComponent(t):'');email.title=e.emailSite}
+ };
+ if(zap)acoes.append(zap);
+ if(e.mensagem){const b=el('button','acao'+(zap?'':' cheia'),'Copiar texto');b.title='Copiar a mensagem';b.onclick=()=>copiar(texto(),b,'Copiado');acoes.append(b)}
+ if(email)acoes.append(email);
+ if(acoes.children.length)d.append(acoes);
+
+ if(comPrograma){
+  const grupo=el('div','situacao');
+  const pintar=()=>{[...grupo.children].forEach(b=>b.setAttribute&&b.setAttribute('aria-pressed',b.dataset.s===situacao(e)));etiquetas();if(numero)numero.className=classePino(e)};
+  SITUACOES.forEach(([chave,rotulo])=>{
+   const b=el('button','mini',rotulo);b.dataset.s=chave;
+   b.onclick=async()=>{
+    try{await gravarContato(e.cnpj,{status:situacao(e)===chave?'':chave});pintar();op.aoMudar&&op.aoMudar()}
+    catch(_){b.textContent='Não salvou';setTimeout(()=>{b.textContent=rotulo},2500)}
+   };
+   grupo.append(b);
+  });
+  pintar();d.append(grupo);
+ }
+
+ const links=el('div','links');
+ e.links.forEach(([nome,url])=>links.append(link(nome,url)));
+ if(e.local)links.append(link('Como chegar','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.local)));
+ if(op.aoVerNoMapa&&e.lat!=null){const b=el('button',null,'Ver no mapa');b.onclick=op.aoVerNoMapa;links.append(b)}
+ if(links.children.length)d.append(links);
+ e.avisos.forEach(a=>d.append(el('div','linha aviso',a)));
+
+ if(e.mensagem){
+  const det=el('details'),estado=el('div','linha',comPrograma?'Pode ajustar o texto: ele fica salvo.':'Ajustes no texto valem só até fechar a página.');
+  caixa=el('textarea','msg');caixa.value=textoDe(e);caixa.setAttribute('aria-label','Mensagem para '+e.nome);
+  let espera=null;
+  const salvar=async()=>{
+   clearTimeout(espera);
+   if(!comPrograma)return;
+   const t=caixa.value.trim();
+   try{await gravarContato(e.cnpj,{texto:t===e.mensagem.trim()?'':t});estado.textContent='Texto salvo.'}
+   catch(_){estado.textContent='Não salvou o texto. Copie antes de fechar.'}
+  };
+  caixa.oninput=()=>{montarLinks();estado.textContent='Ajustando...';clearTimeout(espera);espera=setTimeout(salvar,700)};
+  caixa.onchange=salvar;
+  det.append(el('summary',null,'Ler e ajustar a mensagem'),caixa,estado);d.append(det);
+ }
+ if(e.ficha.length){
+  const det=el('details'),dl=el('dl');e.ficha.forEach(([rotulo,valor])=>dl.append(el('dt',null,rotulo),el('dd',null,valor)));
+  det.append(el('summary',null,'Ficha da empresa'),dl);d.append(det);
+ }
+ montarLinks();
+ return d;
+}
+
+/* ---------- mapa ---------- */
+function novoMapa(alvo){
+ const mapa=L.map(alvo,{zoomControl:false});
+ L.control.zoom({position:'topright',zoomInTitle:'Aproximar',zoomOutTitle:'Afastar'}).addTo(mapa);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(mapa);
+ return mapa;
+}
+// botão redondo abaixo do zoom: volta a mostrar tudo
+function botaoNoMapa(mapa,sinal,titulo,acao){
+ const c=L.control({position:'topright'});
+ c.onAdd=()=>{
+  const caixa=el('div','leaflet-bar'),a=el('a',null,sinal);a.href='#';a.title=titulo;a.setAttribute('role','button');a.setAttribute('aria-label',titulo);
+  L.DomEvent.on(a,'click',ev=>{L.DomEvent.stop(ev);acao()});caixa.append(a);return caixa;
+ };
+ c.addTo(mapa);
+}
+const marcador=(mapa,e,numero)=>{
+ const pos=L.latLng(e.lat,e.lon);
+ const m=L.marker(pos,{origem:pos,icon:L.divIcon({className:'',html:el('span',classePino(e),numero),iconSize:[28,28],iconAnchor:[14,14]})}).addTo(mapa);
+ m.bindTooltip(el('span',null,e.nome.length>38?e.nome.slice(0,37)+'…':e.nome),{direction:'top',offset:[0,-12]});
+ return m;
+};
+const repintar=(m,e,numero)=>{const s=m&&m.getElement()?.querySelector('.pino');if(s)s.className=classePino(e)};
+// o que se cobriria é aberto em volta do seu lugar, para todos os números aparecerem
+function espalhar(mapa,marcas){
+ const postos=[];
+ marcas.forEach(m=>{
+  if(!m||!mapa.hasLayer(m))return;
+  const base=mapa.latLngToContainerPoint(m.options.origem);let p=base;
+  for(let v=1;v<300&&postos.some(q=>p.distanceTo(q)<29);v++){const a=v*2.4,r=8+v*2;p=base.add([r*Math.cos(a),r*Math.sin(a)])}
+  postos.push(p);m.setLatLng(mapa.containerPointToLatLng(p));
+ });
+}
+
+</script>
+<script type="text/plain" id="s2">
+const D=JSON.parse(document.getElementById('dados').textContent);
+const lista=document.getElementById('lista');
+const FILTROS=[['todos','Todos',()=>true],['enviar','A enviar',aEnviar],['contatados','Contatados',e=>['contatado','respondeu'].includes(situacao(e))],['obra','Com obra',e=>!!e.obra]];
+let filtro='todos',aberto=-1;
+const mapa=temMapa?novoMapa('mapa'):null;
+if(!temMapa){const c=document.getElementById('mapa');c.className='sem-mapa';c.textContent=semMapa}
+const marcadores=D.map((e,i)=>{
+ if(!temMapa||e.lat==null)return null;
+ const m=marcador(mapa,e,i+1);m.on('click',()=>abrir(i,false));return m;
+});
+const visiveis=()=>D.map((e,i)=>i).filter(i=>FILTROS.find(f=>f[0]===filtro)[2](D[i]));
+
+function resumo(){
+ const feitos=D.filter(e=>situacao(e)).length,n=D.filter(aEnviar).length;
+ document.querySelector('h1').textContent=D.length+' clientes na fila';
+ document.querySelector('.progresso').textContent=n+(n===1?' mensagem a enviar':' mensagens a enviar')+' · '+feitos+(feitos===1?' já marcado':' já marcados');
+}
+function enquadrar(){
+ if(!temMapa)return;
+ mapa.invalidateSize();
+ const pontos=visiveis().map(i=>marcadores[i]).filter(Boolean).map(m=>m.options.origem);
+ if(pontos.length)mapa.fitBounds(pontos,{paddingTopLeft:[36,62],paddingBottomRight:[56,30],maxZoom:15,animate:false});else mapa.setView([-15.60,-56.09],12);
+ espalhar(mapa,marcadores);
+}
+function fecharFicha(){
+ aberto=-1;document.body.classList.remove('lendo');
+ lista.querySelectorAll('.empresa').forEach(c=>c.remove());
+ lista.querySelectorAll('.item').forEach(b=>b.setAttribute('aria-expanded','false'));
+}
+// abre a ficha embaixo do nome; pela lista, o mapa vai até o cliente
+function abrir(i,mover=true){
+ const igual=aberto===i;
+ fecharFicha();
+ if(igual&&mover)return;
+ const item=lista.querySelector('[data-i="'+i+'"]');
+ if(!item)return;
+ aberto=i;document.body.classList.add('lendo');item.setAttribute('aria-expanded','true');
+ item.after(fichaEmpresa(D[i],{semNome:true,aoMudar:()=>{resumo();repintar(marcadores[i],D[i]);item.firstElementChild.className=classePino(D[i])}}));
+ item.scrollIntoView({block:'start',behavior:suave});
+ if(temMapa&&marcadores[i]){
+  setTimeout(()=>{if(aberto!==i)return;mapa.invalidateSize();mapa.setView(marcadores[i].options.origem,15,{animate:false});espalhar(mapa,marcadores)},320);
+ }
+}
+function montar(){
+ fecharFicha();lista.textContent='';
+ const quais=visiveis();
+ quais.forEach(i=>{
+  const e=D[i],item=el('button','item'),texto=el('div');item.dataset.i=i;item.setAttribute('aria-expanded','false');
+  texto.append(el('div','nome',e.nome),el('div','sub',[e.setor,e.bairro].join(' · ')+(e.lat==null?' · não localizado':e.precisao==='bairro'?' · ponto aproximado':'')));
+  item.append(el('span',classePino(e),i+1));
+  if(e.foto){const img=el('img','miniatura');img.src=e.foto;img.alt='';img.loading='lazy';item.append(img)}
+  item.append(texto);item.onclick=()=>abrir(i);lista.append(item);
+ });
+ if(!quais.length)lista.append(el('p','vazio',filtro==='enviar'?'Nada a enviar: todos já foram marcados.':filtro==='contatados'?'Ninguém marcado ainda. Abra um cliente e toque em "Já contatei".':'Nenhum cliente neste filtro.'));
+ if(temMapa)marcadores.forEach((m,i)=>{if(m){quais.includes(i)?m.addTo(mapa):m.remove();repintar(m,D[i])}});
+ requestAnimationFrame(enquadrar);
+}
+function filtros(){
+ const caixa=document.querySelector('.filtros');caixa.textContent='';
+ FILTROS.forEach(([chave,rotulo,vale])=>{
+  if(!comPrograma&&chave==='contatados')return;
+  const b=el('button','mini',rotulo);b.setAttribute('aria-pressed',chave===filtro);
+  b.onclick=()=>{filtro=chave;filtros();montar()};caixa.append(b);
+ });
+}
+if(temMapa){
+ botaoNoMapa(mapa,'⤢','Ver todos no mapa',()=>{fecharFicha();setTimeout(enquadrar,320)});
+ mapa.setView([-15.60,-56.09],12);mapa.on('zoomend',()=>espalhar(mapa,marcadores));
+ addEventListener('resize',()=>{if(aberto<0)enquadrar()});
+}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&aberto>=0){fecharFicha();setTimeout(enquadrar,320)}});
+carregarContatos().then(()=>{resumo();filtros();montar()});
+</script>
+<style>
+#entrada{position:fixed;inset:0;background:#EFECE9;display:flex;align-items:center;justify-content:center;z-index:99;
+ font-family:"Clash Grotesk","Segoe UI",system-ui,sans-serif;color:#4F4D4C}
+#entrada form{background:#fff;border-radius:18px;padding:22px 20px;width:min(320px,86vw);box-shadow:0 8px 24px rgba(46,46,46,.12);display:flex;flex-direction:column;gap:10px}
+#entrada h1{margin:0 0 2px;font-size:22px;font-weight:300}
+#entrada input{padding:10px 12px;border:1px solid #D9D4CF;border-radius:10px;font:15px inherit;background:#fff;color:#4F4D4C}
+#entrada button{padding:11px;border:0;border-radius:18px;background:#EE7442;color:#fff;font:500 15px inherit;cursor:pointer}
+#entrada button.sec{background:none;color:#4F4D4C;border:1px solid #D9D4CF}
+#entrada p{margin:0;font-size:13px;min-height:1.2em;color:#B34315}
+</style>
+<div id="entrada"><form id="formEntrada">
+ <h1>Mobilis</h1>
+ <input id="eEmail" type="email" placeholder="E-mail" autocomplete="username" required>
+ <input id="eSenha" type="password" placeholder="Senha" autocomplete="current-password" required minlength="8">
+ <button type="submit">Entrar</button>
+ <button type="button" class="sec" id="eCriar">Criar a conta (só na primeira vez)</button>
+ <p id="eAviso" role="status"></p>
+</form></div>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb=createClient('https://lkatgzxdwsibzcbjelej.supabase.co','sb_publishable_o3mHySEFSJ9GzTbQNy-YdA_mWKU-9V2');
+const aviso=t=>{document.getElementById('eAviso').textContent=t||''};
+const fetchOriginal=window.fetch.bind(window);
+// as marcações de contato vão para o Supabase em vez do servidor do computador
+window.fetch=async(u,o)=>{
+ if(u!=='/contatos')return fetchOriginal(u,o);
+ const corpo=o&&o.body?JSON.parse(o.body):null;
+ const {data,error}=corpo?await sb.rpc('gravar_contato',{p_cnpj:corpo.cnpj,p_status:corpo.status,p_texto:corpo.texto}):await sb.rpc('ler_contatos');
+ return new Response(JSON.stringify(error?null:(data??(corpo?null:{}))),{status:error?500:200,headers:{'Content-Type':'application/json'}});
+};
+async function abrir(){
+ aviso('Carregando os dados...');
+ const {data:partes,error}=await sb.from('dados').select('parte,texto').eq('id','mapa').order('parte');
+ if(error||!partes||!partes.length){aviso('Não consegui carregar os dados.');return}
+ let texto=partes.map(p=>p.texto).join('');
+ // as fotos ficam num balde privado: troca o caminho de cada uma por um endereço temporário
+ const nomes=[...new Set([...texto.matchAll(/fotos\/([0-9A-Z]{14})\.jpg/g)].map(m=>m[1]))];
+ if(nomes.length){
+  const {data:urls}=await sb.storage.from('fotos').createSignedUrls(nomes.map(n=>n+'.jpg'),60*60*12);
+  const mapa={};(urls||[]).forEach(u=>{if(u.signedUrl)mapa[u.path.replace('.jpg','')]=u.signedUrl});
+  texto=texto.replace(/fotos\/([0-9A-Z]{14})\.jpg/g,(m,c)=>mapa[c]||'');
+ }
+ document.getElementById('dados').textContent=texto;
+ document.getElementById('entrada').remove();
+ for(const id of ['s1','s2']){const s=document.createElement('script');s.textContent=document.getElementById(id).textContent;document.body.append(s)}
+}
+document.getElementById('formEntrada').addEventListener('submit',async e=>{
+ e.preventDefault();aviso('Entrando...');
+ const {error}=await sb.auth.signInWithPassword({email:eEmail.value.trim(),password:eSenha.value});
+ if(error)return aviso('E-mail ou senha incorretos.');
+ abrir();
+});
+document.getElementById('eCriar').addEventListener('click',async()=>{
+ if(!eEmail.value||eSenha.value.length<8)return aviso('Escreva o e-mail e uma senha de 8 letras ou mais.');
+ const {error}=await sb.auth.signUp({email:eEmail.value.trim(),password:eSenha.value});
+ aviso(error?(/fechado|Database error/i.test(error.message)?'O cadastro já foi feito: use Entrar.':error.message):'Conta criada. Confirme pelo e-mail e depois use Entrar.');
+});
+const {data:{session}}=await sb.auth.getSession();
+if(session)abrir();
+</script>
+</body></html>
